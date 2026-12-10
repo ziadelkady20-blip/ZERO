@@ -12,6 +12,7 @@ model Category {
   slug      String    @unique
   nameEn    String
   nameAr    String
+  imageUrl  String?
   products  Product[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
