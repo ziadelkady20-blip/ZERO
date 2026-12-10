@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [products, bundles, reviews] = await Promise.all([
+  const [products, bundles, reviews, categories] = await Promise.all([
     prisma.product.findMany({
       where: { active: true },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
@@ -42,6 +42,10 @@ export default async function HomePage() {
       orderBy: [{ position: "asc" }, { createdAt: "desc" }],
       select: { id: true, imageUrl: true, customerName: true, caption: true },
     }).catch(() => []),
+    prisma.category.findMany({
+      orderBy: { nameEn: "asc" },
+      select: { id: true, slug: true, nameEn: true, nameAr: true, imageUrl: true },
+    }).catch(() => []),
   ]);
 
   return (
@@ -49,6 +53,7 @@ export default async function HomePage() {
       initialProducts={products as unknown as HomeClientProps["initialProducts"]}
       initialBundles={bundles as unknown as HomeClientProps["initialBundles"]}
       initialReviews={reviews}
+      initialCategories={categories}
     />
   );
 }
