@@ -35,6 +35,8 @@ model Product {
   newArrival  Boolean          @default(false)
   promotionType String         @default("NONE")
   promotionValue Int           @default(0)
+  promotionStartsAt DateTime?
+  promotionEndsAt   DateTime?
   categoryId  String
   category    Category         @relation(fields: [categoryId], references: [id])
   images      ProductImage[]
@@ -144,6 +146,15 @@ model Coupon {
   code          String   @unique
   discountType  String   @default("PERCENT")
   discountValue Int
+  startsAt      DateTime?
+  expiresAt     DateTime?
+  minimumSubtotal Int?
+  maximumDiscount Int?
+  usageLimit    Int?
+  usageCount    Int      @default(0)
+  perCustomerLimit Int?
+  productIds    String[] @default([])
+  categoryIds   String[] @default([])
   active        Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -185,6 +196,11 @@ model Bundle {
   descriptionAr  String   @default("")
   imageUrl       String
   totalPrice     Int
+  selectionMode  String   @default("FIXED")
+  minItems       Int      @default(1)
+  maxItems       Int      @default(20)
+  discountType   String   @default("FIXED")
+  discountValue  Int      @default(0)
   active         Boolean  @default(true)
   position       Int      @default(0)
   createdAt      DateTime @default(now())
