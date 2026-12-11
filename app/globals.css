@@ -1562,3 +1562,46 @@ img,video,iframe,svg{max-width:100%}
 .live-whatsapp-consent { display: flex !important; grid-template-columns: auto 1fr; align-items: flex-start; gap: 10px; margin: 4px 0 14px; color: #686861; font-size: 11px; line-height: 1.55; }
 .live-whatsapp-consent input { width: 17px !important; min-width: 17px; min-height: 17px !important; margin: 1px 0 0; accent-color: #171717; }
 .live-whatsapp-consent span { display: block; }
+
+/* Final ZERO hero correction: use the full-resolution source artwork and preserve its complete 2:1 composition. */
+.hero-section{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  aspect-ratio:2 / 1!important;
+  overflow:hidden!important;
+  padding:0!important;
+  background:#050505!important;
+}
+.hero-section .hero-image{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  background:none!important;
+  overflow:hidden!important;
+}
+.hero-section .hero-image::before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  background-image:url("/hero%20zeros.png")!important;
+  background-repeat:no-repeat!important;
+  background-position:center 65%!important;
+  background-size:100% auto!important;
+  transform:none!important;
+  animation:none!important;
+  filter:none!important;
+}
+.hero-section .hero-shade,
+.hero-section .hero-floating-products,
+.hero-section .hero-content,
+.hero-section .hero-vertical-note,
+.hero-section .hero-bottom-note{
+  display:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-section .hero-image::before{animation:none!important}
+}
