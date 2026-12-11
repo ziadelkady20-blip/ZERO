@@ -89,14 +89,25 @@ export async function POST(request: Request) {
       const bundleById = new Map(bundles.map(bundle => [bundle.id, bundle]));
       let subtotal = 0;
       let percentageDiscount = 0;
+      let fixedDiscount = 0;
+      let bundleDiscount = 0;
+      const now = new Date();
       const buy2Get1PricesByProduct = new Map<string, number[]>();
       const orderItems: { productId: string | null; variantId: string | null; bundleId: string | null; productNameEn: string; productNameAr: string; size: string; color: string; unitPrice: number; quantity: number; lineTotal: number; components?: { productId: string; variantId: string; quantity: number }[] }[] = [];
       for (const item of normalItems) {
         const variant = variantById.get(item.variantId)!;
         const lineTotal = variant.product.price * item.quantity;
         subtotal += lineTotal;
-        if (variant.product.promotionType === "PERCENT" && variant.product.promotionValue > 0) percentageDiscount += Math.round(variant.product.price * variant.product.promotionValue / 100) * item.quantity;
-        if (variant.product.promotionType === "BUY2GET1") {
+        const promotionActive = variant.product.promotionType !== "NONE"
+          && (!variant.product.promotionStartsAt || variant.product.promotionStartsAt <= now)
+          && (!variant.product.promotionEndsAt || variant.product.promotionEndsAt >= now);
+        if (promotionActive && variant.product.promotionType === "PERCENT" && variant.product.promotionValue > 0) {
+          percentageDiscount += Math.min(variant.product.price, Math.round(variant.product.price * variant.product.promotionValue / 100)) * item.quantity;
+        }
+        if (promotionActive && variant.product.promotionType === "FIXED" && variant.product.promotionValue > 0) {
+          fixedDiscount += Math.min(variant.product.price, variant.product.promotionValue) * item.quantity;
+        }
+        if (promotionActive && variant.product.promotionType === "BUY2GET1") {
           const prices = buy2Get1PricesByProduct.get(variant.productId) || [];
           for (let i = 0; i < item.quantity; i++) prices.push(variant.product.price);
           buy2Get1PricesByProduct.set(variant.productId, prices);
@@ -105,26 +116,48 @@ export async function POST(request: Request) {
       }
       for (const item of bundleRequests) {
         const bundle = bundleById.get(item.bundleId)!;
-        const anchorIds = bundle.items.map(entry => entry.variantId).filter((id): id is string => Boolean(id));
-        const anchors = await tx.productVariant.findMany({ where: { id: { in: anchorIds } }, select: { id: true, color: true, productId: true } });
-        const anchorByProduct = new Map(anchors.map(anchor => [anchor.productId, anchor]));
-        const expected = new Map(bundle.items.map(entry => [entry.productId, { quantity: entry.quantity, color: anchorByProduct.get(entry.productId)?.color }]));
-        if (expected.size !== bundle.items.length || [...expected.values()].some(entry => !entry.color)) throw new Error("BUNDLE_ITEMS_MISMATCH");
-        const actual = new Map<string, { quantity: number; color: string }>();
         const components: { productId: string; variantId: string; quantity: number }[] = [];
-        for (const component of item.components) {
-          const variant = variantById.get(component.variantId);
-          if (!variant) throw new Error("ITEM_UNAVAILABLE");
-          const fixed = expected.get(variant.productId);
-          if (!fixed || fixed.color !== variant.color) throw new Error("BUNDLE_ITEMS_MISMATCH");
-          const previous = actual.get(variant.productId);
-          actual.set(variant.productId, { quantity: (previous?.quantity || 0) + component.quantity, color: variant.color });
-          components.push({ productId: variant.productId, variantId: variant.id, quantity: component.quantity * item.quantity });
+        if (bundle.selectionMode === "CUSTOM") {
+          const eligibleProducts = new Set(bundle.items.map(entry => entry.productId));
+          const selectedProducts = new Set<string>();
+          const selectedCount = item.components.reduce((sum, component) => sum + component.quantity, 0);
+          if (selectedCount < bundle.minItems || selectedCount > bundle.maxItems) throw new Error("BUNDLE_ITEMS_MISMATCH");
+          let bundleSubtotal = 0;
+          for (const component of item.components) {
+            const variant = variantById.get(component.variantId);
+            if (!variant) throw new Error("ITEM_UNAVAILABLE");
+            if (!eligibleProducts.has(variant.productId) || selectedProducts.has(variant.productId)) throw new Error("BUNDLE_ITEMS_MISMATCH");
+            selectedProducts.add(variant.productId);
+            bundleSubtotal += variant.product.price * component.quantity;
+            components.push({ productId: variant.productId, variantId: variant.id, quantity: component.quantity * item.quantity });
+          }
+          const saving = bundle.discountType === "PERCENT"
+            ? Math.min(bundleSubtotal, Math.round(bundleSubtotal * bundle.discountValue / 100))
+            : Math.min(bundleSubtotal, bundle.discountValue);
+          bundleDiscount += saving * item.quantity;
+          subtotal += bundleSubtotal * item.quantity;
+          orderItems.push({ productId: null, variantId: null, bundleId: bundle.id, productNameEn: bundle.titleEn, productNameAr: bundle.titleAr || bundle.titleEn, size: "", color: "", unitPrice: bundleSubtotal, quantity: item.quantity, lineTotal: bundleSubtotal * item.quantity, components });
+        } else {
+          const anchorIds = bundle.items.map(entry => entry.variantId).filter((id): id is string => Boolean(id));
+          const anchors = await tx.productVariant.findMany({ where: { id: { in: anchorIds } }, select: { id: true, color: true, productId: true } });
+          const anchorByProduct = new Map(anchors.map(anchor => [anchor.productId, anchor]));
+          const expected = new Map(bundle.items.map(entry => [entry.productId, { quantity: entry.quantity, color: anchorByProduct.get(entry.productId)?.color }]));
+          if (expected.size !== bundle.items.length || [...expected.values()].some(entry => !entry.color)) throw new Error("BUNDLE_ITEMS_MISMATCH");
+          const actual = new Map<string, { quantity: number; color: string }>();
+          for (const component of item.components) {
+            const variant = variantById.get(component.variantId);
+            if (!variant) throw new Error("ITEM_UNAVAILABLE");
+            const fixed = expected.get(variant.productId);
+            if (!fixed || fixed.color !== variant.color) throw new Error("BUNDLE_ITEMS_MISMATCH");
+            const previous = actual.get(variant.productId);
+            actual.set(variant.productId, { quantity: (previous?.quantity || 0) + component.quantity, color: variant.color });
+            components.push({ productId: variant.productId, variantId: variant.id, quantity: component.quantity * item.quantity });
+          }
+          if (actual.size !== expected.size || [...expected].some(([productId, fixed]) => actual.get(productId)?.quantity !== fixed.quantity || actual.get(productId)?.color !== fixed.color)) throw new Error("BUNDLE_ITEMS_MISMATCH");
+          const lineTotal = bundle.totalPrice * item.quantity;
+          subtotal += lineTotal;
+          orderItems.push({ productId: null, variantId: null, bundleId: bundle.id, productNameEn: bundle.titleEn, productNameAr: bundle.titleAr || bundle.titleEn, size: "", color: "", unitPrice: bundle.totalPrice, quantity: item.quantity, lineTotal, components });
         }
-        if (actual.size !== expected.size || [...expected].some(([productId, fixed]) => actual.get(productId)?.quantity !== fixed.quantity || actual.get(productId)?.color !== fixed.color)) throw new Error("BUNDLE_ITEMS_MISMATCH");
-        const lineTotal = bundle.totalPrice * item.quantity;
-        subtotal += lineTotal;
-        orderItems.push({ productId: null, variantId: null, bundleId: bundle.id, productNameEn: bundle.titleEn, productNameAr: bundle.titleAr || bundle.titleEn, size: "", color: "", unitPrice: bundle.totalPrice, quantity: item.quantity, lineTotal, components });
       }
       for(const [variantId,quantity] of requested){
         const variant=variantById.get(variantId)!;
@@ -137,16 +170,43 @@ export async function POST(request: Request) {
         const freeItemCount = Math.floor(prices.length / 3);
         buy2Get1Discount += prices.slice(0, freeItemCount).reduce((sum, price) => sum + price, 0);
       }
-      const automaticDiscount = percentageDiscount + buy2Get1Discount;
+      const automaticDiscount = Math.min(subtotal, percentageDiscount + fixedDiscount + buy2Get1Discount + bundleDiscount);
       if (couponCode && automaticDiscount > 0) throw new Error("AUTO_PROMO_CONFLICT");
 
       let discountAmount = automaticDiscount;
       if (couponCode) {
         const coupon = await tx.coupon.findUnique({ where: { code: couponCode } });
-        if (!coupon || !coupon.active) throw new Error("COUPON_INVALID");
-        discountAmount += coupon.discountType === "PERCENT"
-          ? Math.min(subtotal - discountAmount, Math.round((subtotal - discountAmount) * coupon.discountValue / 100))
-          : Math.min(subtotal - discountAmount, coupon.discountValue);
+        if (!coupon || !coupon.active || (coupon.startsAt && coupon.startsAt > now) || (coupon.expiresAt && coupon.expiresAt < now)) throw new Error("COUPON_INVALID");
+        if (coupon.usageLimit !== null && coupon.usageCount >= coupon.usageLimit) throw new Error("COUPON_LIMIT");
+        if (coupon.perCustomerLimit !== null) {
+          const previousUses = await tx.order.count({ where: { couponCode: coupon.code, phone, status: { not: "CANCELLED" } } });
+          if (previousUses >= coupon.perCustomerLimit) throw new Error("COUPON_LIMIT");
+        }
+        const restricted = coupon.productIds.length > 0 || coupon.categoryIds.length > 0;
+        let eligibleSubtotal = restricted ? 0 : subtotal;
+        if (restricted) {
+          for (const item of normalItems) {
+            const variant = variantById.get(item.variantId)!;
+            if (coupon.productIds.includes(variant.productId) || coupon.categoryIds.includes(variant.product.categoryId)) {
+              eligibleSubtotal += variant.product.price * item.quantity;
+            }
+          }
+        }
+        if (eligibleSubtotal <= 0) throw new Error("COUPON_SCOPE");
+        if (coupon.minimumSubtotal !== null && eligibleSubtotal < coupon.minimumSubtotal) throw new Error("COUPON_MINIMUM");
+        let couponDiscount = coupon.discountType === "PERCENT"
+          ? Math.round(eligibleSubtotal * coupon.discountValue / 100)
+          : coupon.discountValue;
+        couponDiscount = Math.min(eligibleSubtotal, couponDiscount);
+        if (coupon.maximumDiscount !== null) couponDiscount = Math.min(couponDiscount, coupon.maximumDiscount);
+        const couponUse = await tx.coupon.updateMany({
+          where: coupon.usageLimit === null
+            ? { id: coupon.id, active: true }
+            : { id: coupon.id, active: true, usageCount: { lt: coupon.usageLimit } },
+          data: { usageCount: { increment: 1 } },
+        });
+        if (couponUse.count !== 1) throw new Error("COUPON_LIMIT");
+        discountAmount += couponDiscount;
       }
 
       for (const [variantId, quantity] of requested) {
