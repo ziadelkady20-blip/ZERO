@@ -4,14 +4,14 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [products, bundles, reviews, categories] = await Promise.all([
+  const [products, bundles, reviews, categories, directSales, bundleSales] = await Promise.all([
     prisma.product.findMany({
       where: { active: true },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
       select: {
         id: true, slug: true, nameEn: true, nameAr: true, price: true,
         compareAtPrice: true, featured: true, bestSeller: true, newArrival: true,
-        promotionType: true, promotionValue: true,
+        promotionType: true, promotionValue: true, promotionStartsAt: true, promotionEndsAt: true,
         category: { select: { slug: true, nameEn: true, nameAr: true } },
         images: { orderBy: { position: "asc" }, select: { url: true, alt: true } },
       },
@@ -46,11 +46,25 @@ export default async function HomePage() {
       orderBy: { nameEn: "asc" },
       select: { id: true, slug: true, nameEn: true, nameAr: true, imageUrl: true },
     }).catch(() => []),
+    prisma.orderItem.groupBy({
+      by: ["productId"],
+      where: { productId: { not: null }, order: { status: { in: ["CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED"] } } },
+      _sum: { quantity: true },
+    }).catch(() => []),
+    prisma.bundleOrderItem.groupBy({
+      by: ["productId"],
+      where: { orderItem: { order: { status: { in: ["CONFIRMED", "PREPARING", "SHIPPED", "DELIVERED"] } } } },
+      _sum: { quantity: true },
+    }).catch(() => []),
   ]);
+  const salesByProduct = new Map<string, number>();
+  for (const sale of directSales) if (sale.productId) salesByProduct.set(sale.productId, (salesByProduct.get(sale.productId) || 0) + (sale._sum.quantity || 0));
+  for (const sale of bundleSales) salesByProduct.set(sale.productId, (salesByProduct.get(sale.productId) || 0) + (sale._sum.quantity || 0));
+  const productsWithSales = products.map(product => ({ ...product, salesCount: salesByProduct.get(product.id) || 0 }));
 
   return (
     <HomeClient
-      initialProducts={products as unknown as HomeClientProps["initialProducts"]}
+      initialProducts={productsWithSales as unknown as HomeClientProps["initialProducts"]}
       initialBundles={bundles as unknown as HomeClientProps["initialBundles"]}
       initialReviews={reviews}
       initialCategories={categories}
