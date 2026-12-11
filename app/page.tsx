@@ -22,6 +22,7 @@ export default async function HomePage() {
       select: {
         id: true, titleEn: true, titleAr: true, descriptionEn: true,
         descriptionAr: true, imageUrl: true, totalPrice: true,
+        selectionMode: true, minItems: true, maxItems: true, discountType: true, discountValue: true,
         items: {
           where: { product: { active: true } },
           select: {
