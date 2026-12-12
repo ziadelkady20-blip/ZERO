@@ -46,7 +46,7 @@ type Product = {
   imageAlt: string;
   bestSeller?: boolean;
   newArrival?: boolean;
-  promotionType?: "NONE"|"PERCENT"|"BUY2GET1";
+  promotionType?: "NONE"|"PERCENT"|"FIXED"|"BUY2GET1";
   promotionValue?: number;
   salesCount?: number;
 };
