@@ -82,7 +82,7 @@ export default async function ProductPage({ params }: PageProps) {
     offers: {
       "@type": "Offer",
       priceCurrency: "EGP",
-      price: String(product.promotionType === "PERCENT" && product.promotionValue > 0 ? Math.round(product.price * (100 - product.promotionValue) / 100) : product.promotionType === "FIXED" && product.promotionValue > 0 ? Math.max(0, product.price - product.promotionValue) : product.price),
+      price: String((!product.promotionStartsAt || product.promotionStartsAt <= new Date()) && (!product.promotionEndsAt || product.promotionEndsAt >= new Date()) ? (product.promotionType === "PERCENT" && product.promotionValue > 0 ? Math.round(product.price * (100 - product.promotionValue) / 100) : product.promotionType === "FIXED" && product.promotionValue > 0 ? Math.max(0, product.price - product.promotionValue) : product.price) : product.price),
       availability: product.variants.some(variant => variant.stock > 0)
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
