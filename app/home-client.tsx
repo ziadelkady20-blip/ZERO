@@ -21,7 +21,7 @@ export type HomeCategory = { id:string; slug:string; nameEn:string; nameAr:strin
 export type HomeProduct = {
   id: string; slug: string; nameEn: string; nameAr: string; price: number;
   compareAtPrice?: number | null; featured?: boolean; bestSeller?: boolean; newArrival?: boolean;
-  promotionType?: string; promotionValue?: number;
+  promotionType?: string; promotionValue?: number; promotionStartsAt?: string | Date | null; promotionEndsAt?: string | Date | null; salesCount?: number;
   category?: { slug?: string; nameEn?: string; nameAr?: string };
   images?: { url: string; alt?: string }[];
 };
@@ -31,7 +31,7 @@ export type HomeClientProps = {
   initialBundles: StoreBundle[];
   initialCategories: HomeCategory[];
 };
-type StoreBundle = { id:string; titleEn:string; titleAr:string; descriptionEn:string; descriptionAr:string; imageUrl:string; totalPrice:number; items?:{productId:string;quantity:number;product:{id:string;nameEn:string;nameAr:string;price:number;images:{url:string}[];variants:{id:string;size:string;color:string;stock:number}[]}}[] };
+type StoreBundle = { id:string; titleEn:string; titleAr:string; descriptionEn:string; descriptionAr:string; imageUrl:string; totalPrice:number; selectionMode?:string; minItems?:number; maxItems?:number; discountType?:string; discountValue?:number; items?:{productId:string;quantity:number;product:{id:string;nameEn:string;nameAr:string;price:number;images:{url:string}[];variants:{id:string;size:string;color:string;stock:number}[]}}[] };
 type Product = {
   id: number;
   slug: string;
@@ -46,8 +46,9 @@ type Product = {
   imageAlt: string;
   bestSeller?: boolean;
   newArrival?: boolean;
-  promotionType?: "NONE"|"PERCENT"|"BUY2GET1";
+  promotionType?: "NONE"|"PERCENT"|"FIXED"|"BUY2GET1";
   promotionValue?: number;
+  salesCount?: number;
 };
 
 const copy = {
@@ -210,8 +211,9 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
     badge: item.featured ? "FEATURED" : undefined,
     bestSeller: item.bestSeller === true,
     newArrival: item.newArrival === true,
-    promotionType: item.promotionType as Product["promotionType"],
+    promotionType: (!item.promotionStartsAt || new Date(item.promotionStartsAt).getTime() <= Date.now()) && (!item.promotionEndsAt || new Date(item.promotionEndsAt).getTime() >= Date.now()) ? item.promotionType as Product["promotionType"] : "NONE",
     promotionValue: item.promotionValue,
+    salesCount: item.salesCount || 0,
     image: item.images?.[0]?.url || "",
     imageAlt: item.images?.[0]?.alt || (locale === "ar" ? "موديل رجالي بملابس ZERO الرياضية" : "Male model wearing ZERO performance wear"),
   })), [initialProducts, locale]);
@@ -219,7 +221,9 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
   const storeBundles = initialBundles;
   const imageCategories = initialCategories.filter(category => Boolean(category.imageUrl?.trim()) && !["training-tees", "compression"].includes(category.slug));
 
-  const bestSellerProducts = catalogProducts.filter((product) => product.bestSeller);
+  const salesRankedProducts = catalogProducts.filter((product) => (product.salesCount || 0) > 0).sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
+  const manualBestSellers = catalogProducts.filter((product) => product.bestSeller);
+  const bestSellerProducts = (salesRankedProducts.length ? salesRankedProducts : manualBestSellers.length ? manualBestSellers : catalogProducts).slice(0, 8);
   const newArrivalProducts = catalogProducts.filter((product) => product.newArrival);
 
   const t = copy[locale];
@@ -336,6 +340,11 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
         </div>
       </section>
 
+      {bestSellerProducts.length>0&&<section className="curated-products-section section-pad" id="best-sellers">
+        <div className="section-heading"><div><p className="eyebrow dark-eyebrow"><span className="eyebrow-line" />{isArabic?"اختيارات ZERO":"ZERO SELECTION"}</p><h2>{isArabic?"الأكثر مبيعًا":"Best Sellers"}</h2><p className="section-description">{isArabic?(salesRankedProducts.length?"اختيارات عملائنا المفضلة.":"اختيارات ZERO المميزة."):(salesRankedProducts.length?"Customer favourites, selected for you.":"Explore the products selected by ZERO.")}</p></div><span className="category-count">{String(bestSellerProducts.length).padStart(2,"0")} · BEST SELLERS</span></div>
+        <div className="zero-product-grid">{bestSellerProducts.map((product,index)=><article className="zero-product-card product-card" key={product.id}><div className="product-image-wrap"><a className="product-image-link" href={`/product/${product.slug}`} aria-label={(isArabic?"عرض المنتج: ":"View product: ")+product.name}>{product.image?<Image src={product.image || "/zero-image-placeholder.svg"} alt={product.imageAlt} className="product-image" loading={index>1?"lazy":"eager"} width={900} height={1100} sizes="(max-width: 700px) 46vw, (max-width: 1050px) 45vw, 22vw" />:<div className="product-image-placeholder" role="img"><span>ZERO.</span></div>}</a><span className="product-badge">{(product.salesCount||0)>0?"BEST SELLER":product.bestSeller?"EDITOR\u2019S PICK":"ZERO PICK"}</span>{product.promotionType==="PERCENT"&&<span className="product-promo-badge">{product.promotionValue}% OFF</span>}{product.promotionType==="FIXED"&&<span className="product-promo-badge">{product.promotionValue} EGP OFF</span>}{product.promotionType==="BUY2GET1"&&<span className="product-promo-badge">BUY 2 GET 1</span>}<button className="wishlist-button" aria-label={"Save "+product.name}><Heart size={18} strokeWidth={1.6}/></button></div><div className="product-info"><div><p className="product-category">{isArabic?product.categoryAr:product.category}</p><h3><a className="product-name-link" href={`/product/${product.slug}`}>{product.name}</a></h3></div><p className="product-price">{product.promotionType==="PERCENT"&&product.promotionValue?<><del>{product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</del> {Math.round(product.price*(100-product.promotionValue)/100).toLocaleString(isArabic?"ar-EG":"en-EG")}</>:product.promotionType==="FIXED"&&product.promotionValue?<><del>{product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</del> {Math.max(0,product.price-product.promotionValue).toLocaleString(isArabic?"ar-EG":"en-EG")}</>:<>{product.compareAtPrice&&product.compareAtPrice>product.price&&<del>{product.compareAtPrice.toLocaleString(isArabic?"ar-EG":"en-EG")}</del>} {product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</>} <span>{t.egp}</span></p></div></article>)}</div>
+      </section>}
+
       <section className="category-section section-pad" id="categories" aria-labelledby="category-title">
         <div className="category-heading">
           <div><p className="eyebrow dark-eyebrow"><span className="eyebrow-line" />{t.categoriesEyebrow}</p><h2 id="category-title">{t.categoriesTitle}</h2><p>{t.categoriesDescription}</p></div>
@@ -347,14 +356,11 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
           {imageCategories.map((category, index) => <a href="#collection" className="category-card category-card-dynamic" key={category.id} onClick={() => setActiveCategory(category.slug)}><Image src={category.imageUrl!} alt={(isArabic ? category.nameAr : category.nameEn) + " category"} width={1100} height={1350} sizes="(max-width: 700px) 48vw, 42vw" loading="lazy" /><span className="category-index">{String(index + 3).padStart(2, "0")} / ZERO COLLECTION</span><span className="category-title">{isArabic ? category.nameAr : category.nameEn}</span><span className="category-arrow"><ArrowDownRight size={18}/></span></a>)}
         </div>   </section>
 
-      {bestSellerProducts.length>0&&<section className="curated-products-section section-pad" id="best-sellers">
-        <div className="section-heading"><div><p className="eyebrow dark-eyebrow"><span className="eyebrow-line" />{isArabic?"اختيارات ZERO":"ZERO SELECTION"}</p><h2>{isArabic?"الأكثر مبيعًا":"Best Sellers"}</h2><p className="section-description">{isArabic?"اختيارات عملائنا المفضلة.":"Customer favourites, selected for you."}</p></div><span className="category-count">{String(bestSellerProducts.length).padStart(2,"0")} · BEST SELLERS</span></div>
-        <div className="zero-product-grid">{bestSellerProducts.map((product,index)=><article className="zero-product-card product-card" key={product.id}><div className="product-image-wrap"><a className="product-image-link" href={`/product/${product.slug}`} aria-label={(isArabic?"عرض المنتج: ":"View product: ")+product.name}>{product.image?<Image src={product.image || "/zero-image-placeholder.svg"} alt={product.imageAlt} className="product-image" loading={index>1?"lazy":"eager"} width={900} height={1100} sizes="(max-width: 700px) 46vw, (max-width: 1050px) 45vw, 22vw" />:<div className="product-image-placeholder" role="img"><span>ZERO.</span></div>}</a><span className="product-badge">BEST SELLER</span>{product.promotionType==="PERCENT"&&<span className="product-promo-badge">{product.promotionValue}% OFF</span>}{product.promotionType==="BUY2GET1"&&<span className="product-promo-badge">BUY 2 GET 1</span>}<button className="wishlist-button" aria-label={"Save "+product.name}><Heart size={18} strokeWidth={1.6}/></button></div><div className="product-info"><div><p className="product-category">{isArabic?product.categoryAr:product.category}</p><h3><a className="product-name-link" href={`/product/${product.slug}`}>{product.name}</a></h3></div><p className="product-price">{product.promotionType==="PERCENT"&&product.promotionValue?<><del>{product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</del> {Math.round(product.price*(100-product.promotionValue)/100).toLocaleString(isArabic?"ar-EG":"en-EG")}</>:<>{product.compareAtPrice&&product.compareAtPrice>product.price&&<del>{product.compareAtPrice.toLocaleString(isArabic?"ar-EG":"en-EG")}</del>} {product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</>} <span>{t.egp}</span></p></div></article>)}</div>
-      </section>}
+      
 
       {newArrivalProducts.length>0&&<section className="curated-products-section section-pad" id="new-arrivals">
         <div className="section-heading"><div><p className="eyebrow dark-eyebrow"><span className="eyebrow-line" />{isArabic?"اختيارات ZERO":"ZERO SELECTION"}</p><h2>{isArabic?"وصل حديثًا":"New Arrivals"}</h2><p className="section-description">{isArabic?"اكتشف أحدث قطع ZERO.":"The latest additions to the ZERO collection."}</p></div><span className="category-count">{String(newArrivalProducts.length).padStart(2,"0")} · NEW ARRIVALS</span></div>
-        <div className="zero-product-grid">{newArrivalProducts.map((product,index)=><article className="zero-product-card product-card" key={product.id}><div className="product-image-wrap"><a className="product-image-link" href={`/product/${product.slug}`} aria-label={(isArabic?"عرض المنتج: ":"View product: ")+product.name}>{product.image?<Image src={product.image || "/zero-image-placeholder.svg"} alt={product.imageAlt} className="product-image" loading={index>1?"lazy":"eager"} width={900} height={1100} sizes="(max-width: 700px) 46vw, (max-width: 1050px) 45vw, 22vw" />:<div className="product-image-placeholder" role="img"><span>ZERO.</span></div>}</a><span className="product-badge">NEW ARRIVAL</span>{product.promotionType==="PERCENT"&&<span className="product-promo-badge">{product.promotionValue}% OFF</span>}{product.promotionType==="BUY2GET1"&&<span className="product-promo-badge">BUY 2 GET 1</span>}<button className="wishlist-button" aria-label={"Save "+product.name}><Heart size={18} strokeWidth={1.6}/></button></div><div className="product-info"><div><p className="product-category">{isArabic?product.categoryAr:product.category}</p><h3><a className="product-name-link" href={`/product/${product.slug}`}>{product.name}</a></h3></div><p className="product-price">{product.promotionType==="PERCENT"&&product.promotionValue?<><del>{product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</del> {Math.round(product.price*(100-product.promotionValue)/100).toLocaleString(isArabic?"ar-EG":"en-EG")}</>:<>{product.compareAtPrice&&product.compareAtPrice>product.price&&<del>{product.compareAtPrice.toLocaleString(isArabic?"ar-EG":"en-EG")}</del>} {product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</>} <span>{t.egp}</span></p></div></article>)}</div>
+        <div className="zero-product-grid">{newArrivalProducts.map((product,index)=><article className="zero-product-card product-card" key={product.id}><div className="product-image-wrap"><a className="product-image-link" href={`/product/${product.slug}`} aria-label={(isArabic?"عرض المنتج: ":"View product: ")+product.name}>{product.image?<Image src={product.image || "/zero-image-placeholder.svg"} alt={product.imageAlt} className="product-image" loading={index>1?"lazy":"eager"} width={900} height={1100} sizes="(max-width: 700px) 46vw, (max-width: 1050px) 45vw, 22vw" />:<div className="product-image-placeholder" role="img"><span>ZERO.</span></div>}</a><span className="product-badge">NEW ARRIVAL</span>{product.promotionType==="PERCENT"&&<span className="product-promo-badge">{product.promotionValue}% OFF</span>}{product.promotionType==="FIXED"&&<span className="product-promo-badge">{product.promotionValue} EGP OFF</span>}{product.promotionType==="BUY2GET1"&&<span className="product-promo-badge">BUY 2 GET 1</span>}<button className="wishlist-button" aria-label={"Save "+product.name}><Heart size={18} strokeWidth={1.6}/></button></div><div className="product-info"><div><p className="product-category">{isArabic?product.categoryAr:product.category}</p><h3><a className="product-name-link" href={`/product/${product.slug}`}>{product.name}</a></h3></div><p className="product-price">{product.promotionType==="PERCENT"&&product.promotionValue?<><del>{product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</del> {Math.round(product.price*(100-product.promotionValue)/100).toLocaleString(isArabic?"ar-EG":"en-EG")}</>:<>{product.compareAtPrice&&product.compareAtPrice>product.price&&<del>{product.compareAtPrice.toLocaleString(isArabic?"ar-EG":"en-EG")}</del>} {product.price.toLocaleString(isArabic?"ar-EG":"en-EG")}</>} <span>{t.egp}</span></p></div></article>)}</div>
       </section>}
 
       {storeBundles.length>0&&<section className="bundles-section section-pad" id="bundles">
@@ -364,7 +370,7 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
         </div>
         <div className="bundles-grid">{storeBundles.map(bundle=><article className="bundle-card" key={bundle.id}>
           <div className="bundle-card-image"><Image src={bundle.imageUrl || "/zero-image-placeholder.svg"} alt={isArabic?(bundle.titleAr||bundle.titleEn):bundle.titleEn} loading="lazy" width={1000} height={1000} sizes="(max-width: 700px) 80vw, 30vw" /><span>{isArabic?"عرض خاص":"BUNDLE OFFER"}</span></div>
-          <div className="bundle-card-content"><h3>{isArabic?(bundle.titleAr||bundle.titleEn):bundle.titleEn}</h3><p>{isArabic?(bundle.descriptionAr||bundle.descriptionEn):bundle.descriptionEn}</p>{bundle.items&&bundle.items.length>0&&<p className="bundle-included-products">{isArabic?"تشمل: ":"INCLUDES: "}{bundle.items.map(item=>isArabic?(item.product.nameAr||item.product.nameEn):item.product.nameEn).join(" · ")}</p>}<div className="bundle-total"><span>{isArabic?"السعر الإجمالي":"TOTAL PRICE"}</span><strong>{new Intl.NumberFormat(isArabic?"ar-EG":"en-EG",{maximumFractionDigits:0}).format(bundle.totalPrice)} {isArabic?"جنيه":"EGP"}</strong></div><a className="bundle-add-button" href={"/shop?bundle="+encodeURIComponent(bundle.id)}>{isArabic?"أضف الباقة للسلة":"ADD BUNDLE TO BAG"} <ArrowRight size={15}/></a></div>
+          <div className="bundle-card-content"><h3>{isArabic?(bundle.titleAr||bundle.titleEn):bundle.titleEn}</h3><p>{isArabic?(bundle.descriptionAr||bundle.descriptionEn):bundle.descriptionEn}</p>{bundle.items&&bundle.items.length>0&&<p className="bundle-included-products">{isArabic?"تشمل: ":"INCLUDES: "}{bundle.items.map(item=>isArabic?(item.product.nameAr||item.product.nameEn):item.product.nameEn).join(" · ")}</p>}{bundle.selectionMode==="CUSTOM"?<div className="bundle-total"><span>{isArabic?"اختار منتجاتك ووفر":"BUILD YOUR OWN BUNDLE"}</span><strong>{bundle.discountType==="PERCENT"?bundle.discountValue+"% OFF":new Intl.NumberFormat(isArabic?"ar-EG":"en-EG").format(bundle.discountValue || 0)+" "+(isArabic?"جنيه توفير":"EGP OFF")}</strong></div>:<div className="bundle-total"><span>{isArabic?"السعر الإجمالي":"TOTAL PRICE"}</span><strong>{new Intl.NumberFormat(isArabic?"ar-EG":"en-EG",{maximumFractionDigits:0}).format(bundle.totalPrice)} {isArabic?"جنيه":"EGP"}</strong></div>}<a className="bundle-add-button" href={"/shop?bundle="+encodeURIComponent(bundle.id)}>{bundle.selectionMode==="CUSTOM"?(isArabic?"كوّن باقتك":"BUILD YOUR BUNDLE"):(isArabic?"أضف الباقة للسلة":"ADD BUNDLE TO BAG")} <ArrowRight size={15}/></a></div>
         </article>)}</div>
       </section>}
 
@@ -399,7 +405,7 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
                 <div className="product-image-wrap"><a className="product-image-link" href={`/product/${product.slug}`} aria-label={(isArabic?"عرض المنتج: ":"View product: ")+product.name}>
                   {product.image ? <Image src={product.image || "/zero-image-placeholder.svg"} alt={product.imageAlt} className="product-image" loading={index > 1 ? "lazy" : "eager"}  width={900} height={1100} sizes="(max-width: 700px) 46vw, (max-width: 1050px) 45vw, 22vw" /> : <div className="product-image-placeholder" role="img" aria-label={isArabic ? "لا توجد صورة لهذا المنتج بعد" : "No product image added yet"}><span>ZERO.</span><small>{isArabic ? "أضف صورة من لوحة الإدارة" : "ADD IMAGE IN ADMIN"}</small></div>}
                   </a>
-                  {product.badge && <span className="product-badge">{product.badge}</span>}{product.promotionType==="PERCENT"&&<span className="product-promo-badge">{product.promotionValue}% OFF</span>}{product.promotionType==="BUY2GET1"&&<span className="product-promo-badge">BUY 2 GET 1</span>}
+                  {product.badge && <span className="product-badge">{product.badge}</span>}{product.promotionType==="PERCENT"&&<span className="product-promo-badge">{product.promotionValue}% OFF</span>}{product.promotionType==="FIXED"&&<span className="product-promo-badge">{product.promotionValue} EGP OFF</span>}{product.promotionType==="BUY2GET1"&&<span className="product-promo-badge">BUY 2 GET 1</span>}
                   <button type="button" className="wishlist-button" aria-label={wishlist.includes(product.slug) ? (isArabic ? "إزالة من المفضلة" : "Remove from wishlist") : (isArabic ? "إضافة للمفضلة" : "Add to wishlist")} aria-pressed={wishlist.includes(product.slug)} onClick={() => toggleWishlist(product.slug)}><Heart size={18} strokeWidth={1.6} fill={wishlist.includes(product.slug) ? "currentColor" : "none"} /></button>
                   
                   </div>

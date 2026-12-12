@@ -27,7 +27,7 @@ type Product = {
   featured: boolean;
   bestSeller: boolean;
   newArrival: boolean;
-  promotionType: "NONE" | "PERCENT" | "BUY2GET1";
+  promotionType: "NONE" | "PERCENT" | "FIXED" | "BUY2GET1";
   promotionValue: number;
   categoryId: string;
   category: { nameEn: string; nameAr: string };
@@ -61,7 +61,7 @@ type Draft = {
   featured: boolean;
   bestSeller: boolean;
   newArrival: boolean;
-  promotionType: "NONE" | "PERCENT" | "BUY2GET1";
+  promotionType: "NONE" | "PERCENT" | "FIXED" | "BUY2GET1";
   promotionValue: string;
   categoryId: string;
   images: string[];
@@ -755,7 +755,7 @@ export default function AdminProductsPage() {
                               promotionType: e.target
                                 .value as Draft["promotionType"],
                               promotionValue:
-                                e.target.value === "PERCENT"
+                                e.target.value === "PERCENT" || e.target.value === "FIXED"
                                   ? Number(d.promotionValue) > 0
                                     ? d.promotionValue
                                     : "10"
@@ -765,16 +765,17 @@ export default function AdminProductsPage() {
                         >
                           <option value="NONE">No promotion</option>
                           <option value="PERCENT">Percentage discount</option>
+                          <option value="FIXED">Fixed EGP discount</option>
                           <option value="BUY2GET1">Buy 2 Get 1 Free</option>
                         </select>
                       </label>
-                      {d.promotionType === "PERCENT" && (
+                      {(d.promotionType === "PERCENT" || d.promotionType === "FIXED") && (
                         <label>
-                          Discount percentage
+                          {d.promotionType === "PERCENT" ? "Discount percentage" : "Fixed discount (EGP)"}
                           <input
                             type="number"
                             min="1"
-                            max="90"
+                            max={d.promotionType === "PERCENT" ? 90 : undefined}
                             step="1"
                             value={d.promotionValue}
                             onChange={(e) =>

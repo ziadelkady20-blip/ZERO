@@ -4,7 +4,7 @@ import Image from "next/image";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownUp, ArrowRight, Box, ClipboardList, ExternalLink, ImagePlus, LogOut, PackagePlus, RefreshCw, Search, Settings2, Ticket, Truck } from "lucide-react";
+import { ArrowDownUp, ArrowRight, Box, ClipboardList, ExternalLink, ImagePlus, LogOut, PackagePlus, RefreshCw, Search, Settings2, Tag, Ticket, Truck } from "lucide-react";
 import "./admin.css";
 
 type OrderItem = { id:string; productNameEn:string; productNameAr:string; size:string; color:string; quantity:number; unitPrice:number; lineTotal:number; bundleId?:string|null; components?:{product:{nameEn:string;nameAr:string};variant:{size:string;color:string};quantity:number}[] };
@@ -105,6 +105,7 @@ export default function AdminPage() {
       <button className={tab==="reviews"?"admin-nav active":"admin-nav"} onClick={()=>setTab("reviews")}><ImagePlus size={16}/> Customer reviews <span>{reviews.length}</span></button>
       <button className={tab==="bundles"?"admin-nav active":"admin-nav"} onClick={()=>setTab("bundles")}><PackagePlus size={16}/> Bundles <span>{bundles.length}</span></button>
       <div className="admin-sidebar-bottom">
+        <Link href="/admin/marketing"><Tag size={15}/> Marketing Center <ArrowRight size={13}/></Link>
         <Link href="/admin/coupons"><Ticket size={15}/> Promo codes <ArrowRight size={13}/></Link>\n        <Link href="/admin/setup"><PackagePlus size={15}/> Add product / setup <ArrowRight size={13}/></Link>
         <Link href="/admin/products"><ArrowDownUp size={15}/> Full product editor <ArrowRight size={13}/></Link>
         <Link href="/"><ExternalLink size={15}/> View storefront <ArrowRight size={13}/></Link>
