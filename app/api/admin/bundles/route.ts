@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 const validImage = (value: unknown) => typeof value === "string" && /^https:\/\/\S+$/i.test(value.trim());
-const uniqueIds = (value: unknown) => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && id.trim()).map(id => id.trim()))] : [];
+const uniqueIds = (value: unknown) => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && id.trim().length > 0).map(id => id.trim()))] : [];
 const bundleInclude = { items: { include: { product: { select: { id: true, nameEn: true, nameAr: true, price: true, active: true, variants: { select: { id: true, size: true, color: true, stock: true } } } } } } };
 
 export async function GET() {
