@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, CalendarClock, Layers, Percent, RefreshCw, Tag, Ticket } from "lucide-react";
+import { ArrowLeft, Layers, Percent, RefreshCw, Tag, Ticket } from "lucide-react";
 import "../admin.css";
 
 type Product = { id:string; nameEn:string; nameAr:string; price:number; categoryId:string; promotionType:string; promotionValue:number };
@@ -209,7 +209,7 @@ export default function MarketingCenterPage() {
           <label>Customer saving type<select value={bundle.discountType} onChange={e=>setBundle(v=>({...v,discountType:e.target.value as "PERCENT"|"FIXED"}))}><option value="PERCENT">Percentage off total</option><option value="FIXED">Fixed EGP off total</option></select></label>
           <label>Saving value<input required type="number" min="1" max={bundle.discountType==="PERCENT"?90:undefined} value={bundle.discountValue} onChange={e=>setBundle(v=>({...v,discountValue:e.target.value}))}/></label>
           <div className="marketing-form-note">Customers can select one variant per product. The minimum and maximum count includes each unit. Bundle discounts cannot be stacked with promo codes or automatic product discounts.</div>
-          <button className="admin-primary" disabled={busy||bundleProducts.length===0||Number(bundle.minItems)<1||Number(bundle.maxItems)<Number(bundle.minItems)||Number(bundle.maxItems)>bundleProducts.length}>{busy?"Publishing…":"+ Publish custom bundle"}</button>
+          <button className="admin-primary" disabled={busy||bundleProducts.length===0||bundleProducts.length>20||Number(bundle.minItems)<1||Number(bundle.maxItems)<Number(bundle.minItems)||Number(bundle.maxItems)>bundleProducts.length}>{busy?"Publishing…":"+ Publish custom bundle"}</button>
         </form>
         <div className="marketing-list">
           <div className="marketing-list-heading"><strong>Existing bundles</strong><span>{bundles.filter(b=>b.active).length} live / {bundles.length} total</span></div>
