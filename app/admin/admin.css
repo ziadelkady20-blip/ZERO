@@ -237,3 +237,39 @@
 .admin-color-save-status.status-saving{color:#555}
 .admin-color-save-status.status-saved{color:#28734e}
 .admin-color-save-status.status-error{color:#b33}
+
+
+/* ZERO Marketing Center */
+.admin-marketing-page{max-width:1540px;margin:0 auto}
+.marketing-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.marketing-summary>div{padding:20px;background:#fff;border:1px solid #e5e5e0;border-radius:10px;display:flex;flex-direction:column;gap:8px}
+.marketing-summary span{font:600 9px "Space Grotesk",sans-serif;letter-spacing:.12em;color:#888}
+.marketing-summary strong{font:600 30px "Space Grotesk",sans-serif;letter-spacing:-.06em}
+.marketing-summary small{font-size:10px;color:#888;line-height:1.5}
+.marketing-panel{margin-bottom:22px;border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(20,20,20,.035)}
+.marketing-panel .admin-panel-heading h2{display:flex;align-items:center;gap:9px}
+.marketing-panel .admin-panel-heading h2 svg{width:18px;height:18px}
+.marketing-form{padding:22px 24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;border-bottom:1px solid #eee}
+.marketing-form>label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:11px;font-weight:650;color:#555}
+.marketing-form input,.marketing-form select,.marketing-form textarea{width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid #deded9;border-radius:6px;background:#fff;color:#171717;font:12px "DM Sans",sans-serif}
+.marketing-form textarea{min-height:78px;resize:vertical}
+.marketing-form input:focus,.marketing-form select:focus,.marketing-form textarea:focus{outline:1px solid #111;border-color:#111}
+.marketing-form .admin-primary{align-self:end;min-height:44px}
+.marketing-picker{grid-column:1/-1;min-width:0;margin:2px 0;padding:14px;border:1px solid #e1e0da;border-radius:8px;background:#fafaf8}
+.marketing-picker legend{padding:0 7px;font-size:11px;font-weight:750;color:#333}
+.marketing-check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;max-height:245px;overflow:auto;padding:3px}
+.marketing-check-grid>label{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid #e5e4de;background:#fff;border-radius:6px;cursor:pointer;font-size:11px;color:#222}
+.marketing-check-grid input{width:15px;min-height:15px;height:15px;flex:0 0 15px;margin:1px 0 0;accent-color:#111}
+.marketing-check-grid span{display:block;min-width:0;overflow-wrap:anywhere}
+.marketing-check-grid small{display:block;margin-top:3px;font-size:9px;color:#888;font-weight:400}
+.marketing-form-note{grid-column:1/-1;padding:12px 14px;border:1px solid #e9e7df;border-radius:7px;background:#f7f7f4;color:#666;font-size:10px;line-height:1.7}
+.marketing-list{padding:0 22px 18px}
+.marketing-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 10px;border-bottom:1px solid #eee;font-size:11px}
+.marketing-list-heading span{color:#888;font-size:10px}
+.marketing-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eee}
+.marketing-list-row>div{min-width:0}
+.marketing-list-row>div strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.marketing-list-row small{display:block;margin-top:4px;color:#888;font-size:9px;line-height:1.5}
+.marketing-list-row .admin-secondary{min-height:34px;padding:0 10px;font-size:9px}
+@media(max-width:900px){.marketing-form{grid-template-columns:repeat(2,minmax(0,1fr))}.marketing-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.marketing-summary{grid-template-columns:1fr}.marketing-form{grid-template-columns:1fr;padding:16px}.marketing-panel .admin-panel-heading{padding:18px}.marketing-list{padding:0 14px 14px}.marketing-list-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.marketing-list-row .admin-pill{justify-self:end}.marketing-list-row button{min-height:34px}.marketing-list-row button:last-child{grid-column:2}}
