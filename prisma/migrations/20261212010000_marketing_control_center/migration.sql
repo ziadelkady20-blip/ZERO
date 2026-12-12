@@ -20,5 +20,13 @@ ALTER TABLE "Bundle"
   ADD COLUMN "discountType" TEXT NOT NULL DEFAULT 'FIXED',
   ADD COLUMN "discountValue" INTEGER NOT NULL DEFAULT 0;
 
+UPDATE "Coupon" AS coupon
+SET "usageCount" = (
+  SELECT COUNT(*)
+  FROM "Order" AS customer_order
+  WHERE customer_order."couponCode" = coupon."code"
+    AND customer_order."status" <> 'CANCELLED'
+);
+
 CREATE INDEX "Coupon_active_expiresAt_idx" ON "Coupon"("active", "expiresAt");
 CREATE INDEX "Product_promotionStartsAt_promotionEndsAt_idx" ON "Product"("promotionStartsAt", "promotionEndsAt");
