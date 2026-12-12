@@ -117,8 +117,24 @@ export async function PATCH(request: Request) {
   if (typeof body.active === "boolean") data.active = body.active;
   if (!Object.keys(data).length) return NextResponse.json({ error: "No changes supplied." }, { status: 400 });
   try {
+    const current = await prisma.coupon.findUnique({ where: { id } });
+    if (!current) return NextResponse.json({ error: "Promo code not found." }, { status: 404 });
+    const nextStartsAt = data.startsAt !== undefined ? data.startsAt as Date | null : current.startsAt;
+    const nextExpiresAt = data.expiresAt !== undefined ? data.expiresAt as Date | null : current.expiresAt;
+    if (nextStartsAt && nextExpiresAt && nextExpiresAt <= nextStartsAt) return NextResponse.json({ error: "Expiry must be later than the start date." }, { status: 400 });
+    const nextType = data.discountType ?? current.discountType;
+    const nextValue = data.discountValue ?? current.discountValue;
+    if (nextType === "PERCENT" && Number(nextValue) > 100) return NextResponse.json({ error: "Percentage discounts cannot exceed 100%." }, { status: 400 });
+    for (const field of ["productIds", "categoryIds"] as const) {
+      if (Array.isArray(data[field])) {
+        const ids = data[field] as string[];
+        const found = field === "productIds"
+          ? await prisma.product.count({ where: { id: { in: ids }, active: true, deletedAt: null } })
+          : await prisma.category.count({ where: { id: { in: ids } } });
+        if (found !== ids.length) return NextResponse.json({ error: "One or more selected products or categories are unavailable." }, { status: 400 });
+      }
+    }
     const coupon = await prisma.coupon.update({ where: { id }, data });
-    if (coupon.startsAt && coupon.expiresAt && coupon.expiresAt <= coupon.startsAt) return NextResponse.json({ error: "Expiry must be later than the start date." }, { status: 400 });
     return NextResponse.json({ coupon });
   } catch {
     return NextResponse.json({ error: "Could not update promo code. The code may already exist." }, { status: 409 });
