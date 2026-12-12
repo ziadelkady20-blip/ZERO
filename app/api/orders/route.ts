@@ -171,7 +171,7 @@ export async function POST(request: Request) {
         buy2Get1Discount += prices.slice(0, freeItemCount).reduce((sum, price) => sum + price, 0);
       }
       const automaticDiscount = Math.min(subtotal, percentageDiscount + fixedDiscount + buy2Get1Discount + bundleDiscount);
-      if (couponCode && automaticDiscount > 0) throw new Error("AUTO_PROMO_CONFLICT");
+      if (couponCode && (automaticDiscount > 0 || bundleRequests.length > 0)) throw new Error("AUTO_PROMO_CONFLICT");
 
       let discountAmount = automaticDiscount;
       if (couponCode) {
@@ -238,7 +238,10 @@ export async function POST(request: Request) {
     if (reason === "BUNDLE_ITEMS_MISMATCH") return NextResponse.json({ error: "The selected products do not match this bundle." }, { status: 422 });
     if (reason === "BUNDLE_PRICE_INVALID") return NextResponse.json({ error: "The bundle price is higher than its included products. Please contact the store." }, { status: 422 });
     if (reason === "AUTO_PROMO_CONFLICT") return NextResponse.json({ error: "Automatic product offers cannot be combined with a promo code. Remove the promo code to continue." }, { status: 422 });
-    if (reason === "COUPON_INVALID") return NextResponse.json({ error: "This promo code is invalid or inactive. Remove it and try again." }, { status: 422 });
+    if (reason === "COUPON_INVALID") return NextResponse.json({ error: "This promo code is invalid, inactive, or outside its valid dates." }, { status: 422 });
+    if (reason === "COUPON_LIMIT") return NextResponse.json({ error: "This promo code has reached its usage limit." }, { status: 422 });
+    if (reason === "COUPON_MINIMUM") return NextResponse.json({ error: "Your eligible products do not meet the minimum order value for this code." }, { status: 422 });
+    if (reason === "COUPON_SCOPE") return NextResponse.json({ error: "This promo code does not apply to the products in your bag." }, { status: 422 });
     if (reason === "SHIPPING_UNAVAILABLE") return NextResponse.json({ error: "Shipping is not configured for this governorate yet." }, { status: 422 });
     if (reason === "ITEM_UNAVAILABLE") return NextResponse.json({ error: "One or more products are no longer available." }, { status: 409 });
     if (reason === "INSUFFICIENT_STOCK") return NextResponse.json({ error: "There is not enough stock for one or more selected variants." }, { status: 409 });
