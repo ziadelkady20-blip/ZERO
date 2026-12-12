@@ -60,6 +60,12 @@ export async function PATCH(request: Request) {
       if (changed.count !== 1) throw new Error("ORDER_STATUS_CHANGED");
 
       if (status === "CANCELLED") {
+        if (current.couponCode) {
+          await tx.coupon.updateMany({
+            where: { code: current.couponCode, usageCount: { gt: 0 } },
+            data: { usageCount: { decrement: 1 } },
+          });
+        }
         for (const item of current.items) {
           if (item.components.length > 0) {
             for (const component of item.components) {
