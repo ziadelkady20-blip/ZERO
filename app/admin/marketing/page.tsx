@@ -5,7 +5,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Layers, Percent, RefreshCw, Tag, Ticket } from "lucide-react";
 import "../admin.css";
 
-type Product = { id:string; nameEn:string; nameAr:string; price:number; categoryId:string; promotionType:string; promotionValue:number };
+type Product = { id:string; nameEn:string; nameAr:string; price:number; categoryId:string; promotionType:string; promotionValue:number; promotionStartsAt:string|null; promotionEndsAt:string|null };
 type Category = { id:string; nameEn:string; nameAr:string };
 type Coupon = { id:string; code:string; discountType:string; discountValue:number; active:boolean; startsAt:string|null; expiresAt:string|null; usageLimit:number|null; usageCount:number; perCustomerLimit:number|null; minimumSubtotal:number|null };
 type Bundle = { id:string; titleEn:string; titleAr:string; selectionMode:string; discountType:string; discountValue:number; totalPrice:number; active:boolean; minItems:number; maxItems:number };
@@ -136,6 +136,22 @@ export default function MarketingCenterPage() {
     finally { setBusy(false); }
   }
 
+  async function clearProductDiscount(item:Product) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request("/api/admin/marketing/discounts",{method:"POST",body:JSON.stringify({scope:"PRODUCTS",productIds:[item.id],promotionType:"NONE",promotionValue:0})});
+      setNotice("Discount removed from "+item.nameEn+"."); await load();
+    } catch(e) { setError(e instanceof Error?e.message:"Could not clear discount."); }
+    finally { setBusy(false); }
+  }
+  async function deleteBundle(item:Bundle) {
+    if (!window.confirm("Delete bundle "+item.titleEn+"?")) return;
+    setBusy(true); setError(""); setNotice("");
+    try { await request("/api/admin/bundles",{method:"DELETE",body:JSON.stringify({id:item.id})}); setNotice("Bundle deleted."); await load(); }
+    catch(e) { setError(e instanceof Error?e.message:"Could not delete bundle."); }
+    finally { setBusy(false); }
+  }
+
   if (unauthorized) return <main className="admin-login-shell"><section className="admin-login-card"><Link className="admin-monogram" href="/">ZERO<span>.</span></Link><p className="admin-kicker">SECURE ADMIN ACCESS</p><h1>Sign in to manage marketing.</h1><p className="admin-muted">Sign in to the main dashboard, then open Marketing Center again.</p><Link className="admin-primary" href="/admin">Go to admin sign in <ArrowLeft size={15}/></Link></section></main>;
 
   return <main className="admin-shell">
@@ -169,6 +185,11 @@ export default function MarketingCenterPage() {
           <div className="marketing-form-note">Discounts apply to product prices only. Delivery fees are never discounted. Only one automatic product offer applies to an item.</div>
           <button className="admin-primary" disabled={busy||(scope==="PRODUCTS"&&!selectedProducts.length)||(scope==="CATEGORIES"&&!selectedCategories.length)}>{busy?"Saving…":"Save discount"}</button>
         </form>
+        <div className="marketing-list">
+          <div className="marketing-list-heading"><strong>Configured product offers</strong><span>{products.filter(p=>p.promotionType!=="NONE").length} products</span></div>
+          {products.filter(p=>p.promotionType!=="NONE").map(p=>{const now=Date.now();const scheduled=Boolean(p.promotionStartsAt&&new Date(p.promotionStartsAt).getTime()>now);const expired=Boolean(p.promotionEndsAt&&new Date(p.promotionEndsAt).getTime()<now);const status=scheduled?"Scheduled":expired?"Expired":"Configured";return <article className="marketing-list-row" key={p.id}><div><strong>{p.nameEn}</strong><small>{p.promotionType==="PERCENT"?p.promotionValue+"% OFF":p.promotionType==="FIXED"?money(p.promotionValue)+" OFF":"BUY 2 GET 1 FREE"} · {status}</small><small>{p.promotionStartsAt?"Starts "+new Date(p.promotionStartsAt).toLocaleString():"Starts immediately"}{p.promotionEndsAt?" · Ends "+new Date(p.promotionEndsAt).toLocaleString():" · No end date"}</small></div><button className="admin-secondary" disabled={busy} onClick={()=>void clearProductDiscount(p)}>Clear</button></article>;})}
+          {!products.some(p=>p.promotionType!=="NONE")&&<p className="admin-empty">No product discounts are configured.</p>}
+        </div>
       </section>
 
       <section className="admin-panel marketing-panel">
@@ -213,7 +234,7 @@ export default function MarketingCenterPage() {
         </form>
         <div className="marketing-list">
           <div className="marketing-list-heading"><strong>Existing bundles</strong><span>{bundles.filter(b=>b.active).length} live / {bundles.length} total</span></div>
-          {bundles.map(b=><article className="marketing-list-row" key={b.id}><div><strong>{b.titleEn}</strong><small>{b.selectionMode==="CUSTOM"?"Build your own · "+b.minItems+"–"+b.maxItems+" items · "+(b.discountType==="PERCENT"?b.discountValue+"% off":money(b.discountValue)+" off"):"Fixed-price bundle · "+money(b.totalPrice)}</small></div><span className={b.active?"admin-pill active":"admin-pill"}>{b.active?"Visible":"Hidden"}</span><button className="admin-secondary" disabled={busy} onClick={()=>void toggleBundle(b)}>{b.active?"Hide":"Publish"}</button></article>)}
+          {bundles.map(b=><article className="marketing-list-row" key={b.id}><div><strong>{b.titleEn}</strong><small>{b.selectionMode==="CUSTOM"?"Build your own · "+b.minItems+"–"+b.maxItems+" items · "+(b.discountType==="PERCENT"?b.discountValue+"% off":money(b.discountValue)+" off"):"Fixed-price bundle · "+money(b.totalPrice)}</small></div><span className={b.active?"admin-pill active":"admin-pill"}>{b.active?"Visible":"Hidden"}</span><button className="admin-secondary" disabled={busy} onClick={()=>void toggleBundle(b)}>{b.active?"Hide":"Publish"}</button><button className="admin-secondary" disabled={busy} onClick={()=>void deleteBundle(b)}>Delete</button></article>)}
           {!loading&&bundles.length===0&&<p className="admin-empty">No bundles yet.</p>}
         </div>
       </section>
