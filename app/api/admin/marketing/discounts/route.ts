@@ -31,7 +31,7 @@ export async function POST(request: Request) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
 
   const scope = body.scope;
-  const productIds = Array.isArray(body.productIds) ? [...new Set(body.productIds.filter((id): id is string => typeof id === "string" && id.trim()).map(id => id.trim()))] : [];
+  const productIds = Array.isArray(body.productIds) ? [...new Set(body.productIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0).map(id => id.trim()))] : [];
   const categoryIds = Array.isArray(body.categoryIds) ? [...new Set(body.categoryIds.filter((id): id is string => typeof id === "string" && id.trim()).map(id => id.trim()))] : [];
   const promotionType = body.promotionType;
   const promotionValue = Number(body.promotionValue ?? 0);
