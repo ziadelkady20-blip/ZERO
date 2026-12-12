@@ -69,7 +69,6 @@ const copy = {
     categoriesEyebrow: "THE MEN’S WARDROBE",
     categoriesTitle: "Built for his everyday.",
     categoriesDescription: "Explore the essential pieces in the ZERO wardrobe, selected for everyday wear and movement.",
-    categoryTee: "T-SHIRTS",
     categoryCompression: "COMPRESSION",
     categoryHoodie: "HOODIES",
     categoryPants: "PANTS",
@@ -126,10 +125,9 @@ const copy = {
     categoriesEyebrow: "دولابك، بمعايير ZERO",
     categoriesTitle: "ستايل رجالي لكل يوم.",
     categoriesDescription: "اكتشف قطع ZERO الأساسية المختارة لإطلالة يومية مريحة وحركة من غير قيود.",
-    categoryTee: "تيشيرتات",
-    categoryCompression: "كومبريشن",
-    categoryHoodie: "هوديز",
-    categoryPants: "بناطيل",
+    categoryCompression: "COMPRESSION",
+    categoryHoodie: "HOODIES",
+    categoryPants: "PANTS",
     categoryAccessories: "إكسسوارات رجالي",
     categoryExplore: "اكتشف",
     bestsellerEyebrow: "اختيارات ZERO",
@@ -168,7 +166,7 @@ const copy = {
   },
 };
 
-export default function HomeClient({ initialProducts, initialReviews, initialBundles, initialCategories }: HomeClientProps) {
+export default function HomeClient({ initialProducts, initialReviews, initialBundles }: HomeClientProps) {
   const [locale, setLocale] = useState<Locale>("en");
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -219,7 +217,6 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
   })), [initialProducts, locale]);
   const customerReviews = initialReviews;
   const storeBundles = initialBundles;
-  const imageCategories = initialCategories.filter(category => Boolean(category.imageUrl?.trim()) && !["training-tees", "compression"].includes(category.slug));
 
   const salesRankedProducts = catalogProducts.filter((product) => (product.salesCount || 0) > 0).sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0));
   const manualBestSellers = catalogProducts.filter((product) => product.bestSeller);
@@ -348,13 +345,14 @@ export default function HomeClient({ initialProducts, initialReviews, initialBun
       <section className="category-section section-pad" id="categories" aria-labelledby="category-title">
         <div className="category-heading">
           <div><p className="eyebrow dark-eyebrow"><span className="eyebrow-line" />{t.categoriesEyebrow}</p><h2 id="category-title">{t.categoriesTitle}</h2><p>{t.categoriesDescription}</p></div>
-          <span className="category-count">01 — {String(2 + imageCategories.length).padStart(2, "0")}</span>
+          <span className="category-count">01 — 03</span>
         </div>
         <div className="category-grid">
-          <a href="#collection" className="category-card category-card-tee" onClick={() => setActiveCategory("training-tees")}><Image src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=1100&q=90" alt="Male model wearing a clean everyday T-shirt"  width={1100} height={1350} sizes="(max-width: 700px) 48vw, 42vw" /><span className="category-index">01 / EVERYDAY ESSENTIALS</span><span className="category-title">{t.categoryTee}</span><span className="category-arrow"><ArrowDownRight size={18}/></span></a>
-          <a href="#collection" className="category-card category-card-compression" onClick={() => setActiveCategory("compression")}><Image src={ZERO_MODEL_IMAGE} alt="Male model wearing a white ZERO compression shirt"  width={900} height={1200} sizes="(max-width: 700px) 70vw, 34vw" priority /><span className="category-index">02 / PERFORMANCE FIT</span><span className="category-title">{t.categoryCompression}</span><span className="category-arrow"><ArrowDownRight size={18}/></span></a>
-          {imageCategories.map((category, index) => <a href="#collection" className="category-card category-card-dynamic" key={category.id} onClick={() => setActiveCategory(category.slug)}><Image src={category.imageUrl!} alt={(isArabic ? category.nameAr : category.nameEn) + " category"} width={1100} height={1350} sizes="(max-width: 700px) 48vw, 42vw" loading="lazy" /><span className="category-index">{String(index + 3).padStart(2, "0")} / ZERO COLLECTION</span><span className="category-title">{isArabic ? category.nameAr : category.nameEn}</span><span className="category-arrow"><ArrowDownRight size={18}/></span></a>)}
-        </div>   </section>
+          <a href="#collection" className="category-card category-card-compression" onClick={() => setActiveCategory("compression")}><Image src={ZERO_MODEL_IMAGE} alt="Male model wearing a ZERO compression top" width={900} height={1200} sizes="(max-width: 760px) 100vw, 33vw" priority /><span className="category-index">01 / PERFORMANCE FIT</span><span className="category-title">{t.categoryCompression}</span><span className="category-arrow"><ArrowDownRight size={18}/></span></a>
+          <a href="#collection" className="category-card category-card-hoodie" onClick={() => setActiveCategory("hoodies")}><Image src="/zero-hero-black-zip-hoodie.webp" alt="ZERO black zip-up hoodie" width={1100} height={1350} sizes="(max-width: 760px) 100vw, 33vw" /><span className="category-index">02 / EVERYDAY LAYERS</span><span className="category-title">{t.categoryHoodie}</span><span className="category-arrow"><ArrowDownRight size={18}/></span></a>
+          <a href="#collection" className="category-card category-card-pants" onClick={() => setActiveCategory("pants")}><Image src="https://images.unsplash.com/photo-1771092358890-0db24db44e56?auto=format&fit=crop&fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&ixlib=rb-4.1.0&q=60&w=3000" alt="Men's pants styled in a minimalist fashion editorial" width={1100} height={1350} sizes="(max-width: 760px) 100vw, 33vw" /><span className="category-index">03 / DAILY MOVEMENT</span><span className="category-title">{t.categoryPants}</span><span className="category-arrow"><ArrowDownRight size={18}/></span></a>
+        </div>
+      </section>
 
       
 
