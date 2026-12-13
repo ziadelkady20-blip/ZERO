@@ -1563,14 +1563,14 @@ img,video,iframe,svg{max-width:100%}
 .live-whatsapp-consent input { width: 17px !important; min-width: 17px; min-height: 17px !important; margin: 1px 0 0; accent-color: #171717; }
 .live-whatsapp-consent span { display: block; }
 
-/* Final ZERO hero correction: use the full-resolution source artwork and preserve its complete 2:1 composition. */
+/* Final ZERO hero correction: use the full-resolution source artwork and preserve the complete 16:9 cinematic artwork. */
 .hero-section{
   position:relative!important;
   display:block!important;
   width:100%!important;
   height:auto!important;
   min-height:0!important;
-  aspect-ratio:2 / 1!important;
+  aspect-ratio:16 / 9!important;
   overflow:hidden!important;
   padding:0!important;
   background:#050505!important;
@@ -1587,10 +1587,10 @@ img,video,iframe,svg{max-width:100%}
   content:""!important;
   position:absolute!important;
   inset:0!important;
-  background-image:url("/hero%20zeros.png")!important;
+  background-image:url("/zero-cinematic-hero.png")!important;
   background-repeat:no-repeat!important;
-  background-position:center 65%!important;
-  background-size:100% auto!important;
+  background-position:center center!important;
+  background-size:100% 100%!important;
   transform:none!important;
   animation:none!important;
   filter:none!important;
