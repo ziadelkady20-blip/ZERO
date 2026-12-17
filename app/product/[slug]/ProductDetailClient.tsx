@@ -1,8 +1,9 @@
 "use client";
 
+import { trackStoreEvent } from "../../meta-pixel";
 import Image from "next/image";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -42,6 +43,12 @@ function isPromotionActive(product: Product): boolean {
 export default function ProductDetailPage({ initialProduct }: { initialProduct: Product }) {
   const router = useRouter();
   const product = initialProduct;
+  const viewed = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewed.current === product.id) return;
+    viewed.current = product.id;
+    trackStoreEvent("ViewContent", [{ productId: product.id, quantity: 1 }], product.price);
+  }, [product.id, product.price]);
   const loading = false;
   const [locale, setLocale] = useState<"en" | "ar">("en");
   const initialVariant = initialProduct.variants.find(v => v.stock > 0) || initialProduct.variants[0];
@@ -99,6 +106,7 @@ export default function ProductDetailPage({ initialProduct }: { initialProduct: 
         ? { ...existing, quantity: existing.quantity + quantity, stock: variant.stock }
         : { variantId: variant.id, productId: product.id, nameEn: product.nameEn, nameAr: product.nameAr, image, size: variant.size, color: variant.color, price: product.price, quantity, stock: variant.stock };
       localStorage.setItem(CART_KEY, JSON.stringify(current));
+      trackStoreEvent("AddToCart", [{ productId: product.id, quantity }], product.price * quantity);
       router.push("/shop?cart=updated");
     } catch {
       setNotice(ar ? "حصلت مشكلة في إضافة المنتج للسلة." : "Could not add this item to your bag.");

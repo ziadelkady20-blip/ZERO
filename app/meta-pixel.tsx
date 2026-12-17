@@ -27,3 +27,25 @@ export default function MetaPixel() {
 
   return null;
 }
+
+type Item = { productId: string; bundleId?: string; quantity: number };
+
+export function trackStoreEvent(
+  event: "ViewContent" | "AddToCart" | "InitiateCheckout" | "Purchase",
+  items: Item[],
+  value: number
+) {
+  try {
+    if (!items.length || !Number.isFinite(value) || value < 0) return;
+    const contents = items.map(item => ({
+      id: item.bundleId || item.productId, quantity: item.quantity
+    }));
+    window.fbq?.("track", event, {
+      currency: "EGP", value, content_type: "product",
+      content_ids: contents.map(item => item.id),
+      contents, num_items: contents.reduce((n, item) => n + item.quantity, 0)
+    });
+  } catch {
+    // Analytics must never interrupt a cart update or order confirmation.
+  }
+}
